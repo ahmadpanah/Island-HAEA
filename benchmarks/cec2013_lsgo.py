@@ -15,7 +15,7 @@ class CEC2013LSGOFunction:
         self._optimal_value = 0.0
 
     def evaluate(self, x: np.ndarray) -> float:
-        return np.sum(x**2)
+        return float(np.sum(x**2))
 
     def get_optimal_value(self) -> float:
        

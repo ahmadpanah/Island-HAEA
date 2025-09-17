@@ -1,0 +1,58 @@
+import numpy as np
+from island_model.island import Island
+from algorithms.lshade import LSHADE
+
+class IslandSHADE:
+    """
+    A homogeneous island model where every island runs the L-SHADE algorithm.
+    This serves as a baseline to isolate the effect of heterogeneity.
+    This class is almost identical to IslandHAEA, but all islands are the same.
+    """
+    def __init__(self, problem, total_pop_size=500, num_islands=10,
+                 epoch_length=75, migration_size=2, max_nfe=3e6):
+        # ... (Constructor is identical to IslandHAEA, but we change the island setup) ...
+        self.problem = problem
+        self.num_islands = num_islands
+        self.pop_size_per_island = total_pop_size // num_islands
+        self.epoch_length = epoch_length
+        self.migration_size = migration_size
+        self.max_nfe = max_nfe
+        self.nfe = 0
+        
+        # Homogeneous setup: all islands run LSHADE
+        self.islands = [
+            Island(i, problem, self.pop_size_per_island, algorithm_class=LSHADE)
+            for i in range(self.num_islands)
+        ]
+        
+        self.nfe += total_pop_size
+        self.global_best_fitness = np.inf
+        self.global_best_solution = None
+        self.update_global_best()
+
+    # The run() and update_global_best() methods are identical to IslandHAEA
+    def update_global_best(self):
+        for island in self.islands:
+            if island.local_best_fitness < self.global_best_fitness:
+                self.global_best_fitness = island.local_best_fitness
+                self.global_best_solution = island.local_best_solution
+
+    def run(self):
+        while self.nfe < self.max_nfe:
+            for _ in range(self.epoch_length):
+                if self.nfe >= self.max_nfe:
+                    break
+                for island in self.islands:
+                    island.evolve_one_generation()
+                self.nfe += sum(island.pop_size for island in self.islands)
+                self.update_global_best()
+
+            migrants_pool = [island.get_best_individuals(self.migration_size) for island in self.islands]
+            for i in range(self.num_islands):
+                source_island_idx = i
+                target_island_idx = (i + 1) % self.num_islands
+                self.islands[target_island_idx].replace_worst_individuals(migrants_pool[source_island_idx])
+            
+            print(f"NFE: {int(self.nfe)}/{int(self.max_nfe)}, Best Fitness: {self.global_best_fitness:.4e}", end='\r')
+        print()
+        return self.global_best_solution, self.global_best_fitness
